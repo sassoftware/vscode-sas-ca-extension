@@ -86,7 +86,8 @@ export class WorkspaceModel {
     const itemPath = !item ? "" : "/" + encodePath(
       item.path.substring(1));
     let start = 0;
-    const url = `${WORKSPACE}/items${itemPath}?&includeSynchronizationInfo=true`;
+
+    const url = `${WORKSPACE}/items?path=${itemPath}&includeSynchronizationInfo=true`;
     const response = await this.connection.get(url,
       {
         headers: {
@@ -118,23 +119,42 @@ export class WorkspaceModel {
   }
 
   public async getParent(item: WorkspaceItem): Promise<WorkspaceItem | undefined> {
-    if (item) {
-      const ancestorsLink: any = null;
-      if (!ancestorsLink) {
+    if (!item?.path) {
+      return undefined;
+    }
+
+    const parentPath = path.posix.dirname(item.path);
+    if (parentPath === item.path || parentPath === '/' || parentPath === '.') {
+      return undefined;
+    }
+
+    try {
+      let url = `${WORKSPACE}/items`;
+      url += buildQueryParam(url, 'path', encodePath(parentPath));
+      url += buildQueryParam(url, 'type', 'FOLDER');
+      url += buildQueryParam(url, 'includeSynchronizationInfo', true);
+      const response = await this.connection.get(url);
+      if (!response.data) {
         return undefined;
       }
-      const response = await this.connection.get(ancestorsLink.uri);
-      if (response.data && response.data.length > 0) {
-        return response.data[0];
-      }
+
+      const grandparentPath = path.posix.dirname(parentPath);
+      return {
+        ...response.data,
+        uid: grandparentPath === '/' ? '/' : grandparentPath,
+      };
+    } catch (error) {
+      window.showErrorMessage(Messages.AccessError);
+      return undefined;
     }
   }
 
   public async getResourceByUri(uri: Uri): Promise<WorkspaceItem> {
     const filePath = uri.query.startsWith('path=') ? uri.query.substring(5) : uri.query;
-    const response = await this.connection.get(
-      `${WORKSPACE}/items/${filePath}`
-    );
+    let url = `${WORKSPACE}/items`;
+    url += buildQueryParam(url, 'path', encodePath(filePath));
+    
+    const response = await this.connection.get(url);
     this.fileTokenMaps[filePath] = {
       etag: response.headers.etag,
       lastModified: response.headers["last-modified"],
@@ -145,7 +165,8 @@ export class WorkspaceModel {
 
   public async getResourceByPath(path: string): Promise<WorkspaceItem | undefined> {
     try {
-      let url = `${WORKSPACE}/items${encodePath(path)}`;
+      let url = `${WORKSPACE}/items`;
+      url += buildQueryParam(url, 'path', encodePath(path));
       url += buildQueryParam(url, 'type', 'FILE');
       url += buildQueryParam(url, 'includeSynchronizationInfo', true);
       const response = await this.connection.get(
@@ -227,7 +248,7 @@ export class WorkspaceModel {
 
     const uriPath = `${item.path}/${fileName}`;
     const encodedPath = encodePath(uriPath);
-    const url = `${WORKSPACE}/items${encodedPath}?expand=false`;
+    const url = `${WORKSPACE}/items?path=${encodedPath}&expand=false`;
 
     const formData = new FormData();
     const uint8Array = new Uint8Array(Buffer.from("", "binary"));
@@ -249,7 +270,7 @@ export class WorkspaceModel {
     const params = new URLSearchParams(uri.query);
     const path = params.get('path');
     const encodedPath = encodePath(path ?? '/');
-    const url = `${WORKSPACE}/items${encodedPath}?expand=false`;
+    const url = `${WORKSPACE}/items?path=${encodedPath}&expand=false`;
 
     const formData = new FormData();
     formData.append('file', new Blob([new Uint8Array(content)]), name);
@@ -270,7 +291,7 @@ export class WorkspaceModel {
     }
     const path = item ? item.path : "/";
     const response = await this.connection.post(
-      `${WORKSPACE}/folders/${encodePath(path)}?name=${encodeURIComponent(name)}`,
+      `${WORKSPACE}/folders?path=${encodePath(path)}&name=${encodeURIComponent(name)}`,
     );
 
     return response.data;
@@ -284,7 +305,7 @@ export class WorkspaceModel {
       return undefined;
     }
     const response = await this.connection.post(
-      `${WORKSPACE}/items/${encodePath(item.path)}?action=RENAME`,
+      `${WORKSPACE}/items?path=${encodePath(item.path)}&action=RENAME`,
       name,
       {
         headers: {
@@ -363,7 +384,7 @@ export class WorkspaceModel {
       url = `${WORKSPACE}/items?path=/&expand=${expand}`;
     } else {
       const encodedPath = encodePath(uriPath);
-      url = `${WORKSPACE}/items${encodedPath}?expand=${expand}`;
+      url = `${WORKSPACE}/items?path=${encodedPath}&expand=${expand}`;
     }
     url += "&actionStatusId=" + token;
 

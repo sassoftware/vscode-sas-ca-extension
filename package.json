@@ -2,7 +2,7 @@
   "name": "sas-ca",
   "displayName": "SAS Clinical Acceleration",
   "description": "SAS Clinical Acceleration Extension for VS Code",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "categories": [
     "Programming Languages",
     "Data Science",
