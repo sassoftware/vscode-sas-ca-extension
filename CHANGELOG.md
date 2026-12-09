@@ -4,16 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). If you introduce breaking changes, please group them together in the "Changed" section using the **BREAKING:** prefix.
 
-## [v0.1.7] - 2024-05-31
+<a name="v1.0.3"></a>
+## [v1.0.3] - 2026-12-09
+### Fixed
+- update workspace api calls to pass path as a request parameter instead of part of uri for support of 2026.09 Clinical Acceleration release.
 
-Initial release
-
+<a name="v1.0.2"></a>
 ## [v1.0.2] - 2026-08-21
-
 ### Added
-
-Added support for the Clinical Acceleration Workspace including:
-
 - View workspace
 - Open a workspace file
 - View checked out status of file in the repository
@@ -35,3 +33,7 @@ Added support for the Clinical Acceleration Workspace including:
 - Create and save a new file to workspace
 - Compare a repository to workspace file
 - Compare two files in the workspace
+
+<a name="v0.1.7"></a>
+## [v0.1.7] - 2024-05-31
+- Initial release
