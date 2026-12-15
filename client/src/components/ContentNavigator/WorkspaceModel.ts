@@ -33,6 +33,7 @@ import {
   getFragmentId,
   getResourceId,
   getWorkspaceUri,
+  toUint8Array,
 } from "./utils";
 import { getContextValue } from '../ExtensionContext';
 import { startPolling } from '../ActionStatus';
@@ -209,6 +210,27 @@ export class WorkspaceModel {
     }
 
     return response.data;
+  }
+
+  public async getBinaryContentByUri(uri: Uri): Promise<Uint8Array> {
+    const filePath = uri.query.startsWith('path=') ? uri.query.substring(5) : uri.query;
+    const response = await this.connection.post(
+      `${WORKSPACE}/items/content`,
+      {
+        paths: [filePath],
+        actionStatusId: undefined,
+      },
+      {
+        responseType: 'arraybuffer',
+        transformResponse: (response) => response,
+      }
+    );
+    this.fileTokenMaps[filePath] = {
+      etag: response.headers.etag,
+      lastModified: response.headers["last-modified"],
+    };
+
+    return toUint8Array(response.data);
   }
 
   public async getContentVersionByUri(uri: Uri): Promise<string> {

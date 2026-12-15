@@ -42,6 +42,7 @@ import {
   getResourceId,
   getUri,
   getVersionUri,
+  toUint8Array,
 } from "./utils";
 import { getContextValue } from '../ExtensionContext';
 
@@ -198,6 +199,47 @@ export class RepositoryModel {
     }
 
     return response.data;
+  }
+
+  public async getBinaryContentByUri(uri: Uri): Promise<Uint8Array> {
+    const resourceId = getResourceId(uri);
+    const response = await this.connection.post(
+      `${REPOSITORY_ITEMS}/${resourceId}/content`,
+      [''],
+      {
+        responseType: 'arraybuffer',
+        transformResponse: (response) => response,
+      }
+    );
+    this.fileTokenMaps[resourceId] = {
+      etag: response.headers.etag,
+      lastModified: response.headers["last-modified"],
+    };
+
+    return toUint8Array(response.data);
+  }
+
+  public async getBinaryContentVersionByUri(uri: Uri): Promise<Uint8Array> {
+    const resourceId = getResourceId(uri);
+    const version = getFragmentId(uri);
+
+    try {
+      const response = await this.connection.get(
+        `${REPOSITORY_ITEMS}/${resourceId}/versions/${version}/content`,
+        {
+          responseType: 'arraybuffer',
+          transformResponse: (response) => response,
+        }
+      );
+      this.fileTokenMaps[resourceId] = {
+        etag: response.headers.etag,
+        lastModified: response.headers["last-modified"],
+      };
+
+      return toUint8Array(response.data);
+    } catch (error: any) {
+      return new TextEncoder().encode(error.response?.data?.message ?? "");
+    }
   }
 
   public async getContentVersionByUri(uri: Uri): Promise<string> {

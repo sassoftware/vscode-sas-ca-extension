@@ -175,9 +175,7 @@ class WorkspaceDataProvider
   }
 
   public async readFile(uri: Uri): Promise<Uint8Array> {
-    return await this.model
-      .getContentByUri(uri)
-      .then((content) => new TextEncoder().encode(content));
+    return await this.model.getBinaryContentByUri(uri);
   }
 
   public getUri(item: WorkspaceItem, readOnly: boolean): Promise<Uri> {

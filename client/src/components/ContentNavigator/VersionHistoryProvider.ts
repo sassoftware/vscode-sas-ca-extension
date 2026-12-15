@@ -230,9 +230,7 @@ class VersionHistoryProvider
   }
 
   public async readFile(uri: Uri): Promise<Uint8Array> {
-    return await this.model
-      .getContentVersionByUri(uri)
-      .then((content) => new TextEncoder().encode(content));
+    return await this.model.getBinaryContentVersionByUri(uri);
   }
 
   public async stat(uri: Uri): Promise<FileStat> {

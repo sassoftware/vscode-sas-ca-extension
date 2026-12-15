@@ -188,6 +188,22 @@ describe("WorkspaceDataProvider", async function () {
     expect(new TextDecoder().decode(fileData)).to.equal("example file content");
   });
 
+  it("readFile - returns binary contents unchanged", async function () {
+    const fileItem = mockWorkspaceFile({ name: "report.pdf" });
+    const dataProvider = createDataProvider();
+    const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x00, 0xff, 0xfe, 0x80]);
+
+    axiosInstance.post.resolves({
+      data: bytes.buffer,
+      headers: { etag: "1234", "last-modified": "1234" },
+    });
+
+    await dataProvider.connect("http://test.io");
+    const fileData: Uint8Array = await dataProvider.readFile(await getWorkspaceUri(fileItem));
+
+    expect(Array.from(fileData)).to.deep.equal(Array.from(bytes));
+  });
+
   it("createFolder - creates a folder", async function () {
     const parentItem = mockWorkspaceFolder({
       path: "/full/path/to",
